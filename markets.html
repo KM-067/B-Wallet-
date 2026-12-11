@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Markets</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { 
+            --bg-main: #0b0e11; --bg-card: #181a20; --text-main: #ffffff; --text-muted: #848e9c; 
+            --gold: #FCD535; --red: #f6465d; --green: #0ecb81; --border: #2b3139;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg-main); color: var(--text-main); display: flex; justify-content: center; min-height: 100vh; overflow-x: hidden; }
+        
+        /* Skeleton Loading */
+        .skeleton { background: linear-gradient(90deg, #181a20 25%, #2b3139 50%, #181a20 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 8px; }
+        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+        .mobile-container { width: 100%; max-width: 500px; padding: 20px; padding-bottom: 110px; }
+        
+        /* Header */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; margin-top: 10px;}
+        .header h1 { font-size: 24px; font-weight: 700; }
+        .search-icon { color: var(--text-muted); font-size: 20px; cursor: pointer; }
+
+        /* Market List */
+        .market-list-header { display: flex; justify-content: space-between; padding: 0 10px 10px; color: var(--text-muted); font-size: 12px; font-weight: 600; border-bottom: 1px solid var(--border); margin-bottom: 10px;}
+        
+        .market-item { display: flex; justify-content: space-between; align-items: center; padding: 15px 10px; border-bottom: 1px solid rgba(255,255,255,0.03); transition: background 0.2s; cursor: pointer; }
+        .market-item:active { background: rgba(255,255,255,0.05); }
+        
+        .coin-info { display: flex; align-items: center; gap: 12px; }
+        .token-logo { width: 36px; height: 36px; border-radius: 50%; background: var(--bg-main); padding: 4px; }
+        .coin-name h4 { font-size: 16px; font-weight: 600; }
+        .coin-name p { font-size: 12px; color: var(--text-muted); }
+        
+        .coin-price { text-align: right; }
+        .coin-price h4 { font-size: 16px; font-weight: 600; }
+        .coin-price p { font-size: 12px; font-weight: 500; margin-top: 2px;}
+        
+        .price-up { color: var(--green); }
+        .price-down { color: var(--red); }
+
+        /* Native App Bottom Nav */
+        .bottom-nav { 
+            position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 500px; 
+            background: rgba(24, 26, 32, 0.98); backdrop-filter: blur(20px); border-top: 1px solid var(--border); 
+            display: flex; justify-content: space-around; align-items: center; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); z-index: 999;
+        }
+        .nav-item { color: var(--text-muted); text-decoration: none; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; width: 33%; transition: color 0.3s;}
+        .nav-item i { font-size: 20px; }
+        .nav-item span { font-size: 11px; font-weight: 500; }
+        .nav-item.active { color: var(--gold); }
+    </style>
+</head>
+<body>
+
+<div class="mobile-container">
+    <div class="header">
+        <h1>Markets</h1>
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+    </div>
+
+    <div class="market-list-header">
+        <span>Pair</span>
+        <span>Price / 24h Change</span>
+    </div>
+
+    <div id="market-list">
+        <!-- Skeletons -->
+        <div class="market-item skeleton" style="height: 65px; border: none; margin-bottom: 5px;"></div>
+        <div class="market-item skeleton" style="height: 65px; border: none; margin-bottom: 5px;"></div>
+        <div class="market-item skeleton" style="height: 65px; border: none; margin-bottom: 5px;"></div>
+        <div class="market-item skeleton" style="height: 65px; border: none; margin-bottom: 5px;"></div>
+        <div class="market-item skeleton" style="height: 65px; border: none; margin-bottom: 5px;"></div>
+    </div>
+</div>
+
+<!-- Native App Bottom Nav -->
+<div class="bottom-nav">
+    <a href="index.html" class="nav-item"><i class="fa-solid fa-house"></i><span>Home</span></a>
+    <a href="markets.html" class="nav-item active"><i class="fa-solid fa-arrow-trend-up"></i><span>Markets</span></a>
+    <a href="swap.html" class="nav-item"><i class="fa-solid fa-rotate"></i><span>Swap</span></a>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDFY5V4Ng4Q3TYhWsOmw6vEKAWGvAaNHkQ", authDomain: "strak-6389d.firebaseapp.com",
+      projectId: "strak-6389d", storageBucket: "strak-6389d.firebasestorage.app",
+      messagingSenderId: "295093918175", appId: "1:295093918175:web:1c84a7b03e8d83168bcc6a"
+    };
+    
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // The 8 coins supported by the Admin Panel
+    const supportedCoins = ['BTC', 'ETH', 'SOL', 'USDT', 'XRP', 'BNB', 'ADA', 'DOGE'];
+    
+    const coinNames = {
+        'BTC': 'Bitcoin', 'ETH': 'Ethereum', 'SOL': 'Solana', 'USDT': 'Tether',
+        'XRP': 'Ripple', 'BNB': 'Binance Coin', 'ADA': 'Cardano', 'DOGE': 'Dogecoin'
+    };
+
+    // Fallback prices if Firebase blocks the request or Admin hasn't set them
+    const fallbackPrices = { 
+        'BTC': 80000.00, 'ETH': 2300.00, 'SOL': 145.20, 'USDT': 1.00, 
+        'XRP': 0.52, 'BNB': 580.10, 'ADA': 0.45, 'DOGE': 0.12 
+    };
+
+    async function loadMarkets() {
+        const listContainer = document.getElementById('market-list');
+        let dbPrices = {};
+
+        try {
+            // Try to fetch prices set by Admin from Firestore
+            const querySnapshot = await getDocs(collection(db, "coins"));
+            querySnapshot.forEach(doc => {
+                dbPrices[doc.id] = doc.data().price;
+            });
+        } catch (error) {
+            // If it fails (e.g. rules block it), we silently catch the error
+            // and just use the fallback prices instead so the page still works.
+            console.log("Could not fetch admin prices, using fallbacks.");
+        }
+
+        // 1. Clear Skeletons
+        listContainer.innerHTML = '';
+        let htmlContent = '';
+
+        // 2. Loop through all supported coins
+        supportedCoins.forEach(symbol => {
+            // Use Admin price, or fallback if not set
+            const price = dbPrices[symbol] !== undefined ? dbPrices[symbol] : fallbackPrices[symbol];
+            
+            // Generate a simulated 24h change for visual realism
+            const change = (Math.random() * (5 - (-5)) + (-5)).toFixed(2);
+            const changeClass = change >= 0 ? 'price-up' : 'price-down';
+            const changeIcon = change >= 0 ? 'fa-caret-up' : 'fa-caret-down';
+            const changeSign = change >= 0 ? '+' : '';
+
+            const iconUrl = `https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/${symbol.toLowerCase()}.png`;
+
+            htmlContent += `
+                <div class="market-item" onclick="window.location.href='swap.html'">
+                    <div class="coin-info">
+                        <img src="${iconUrl}" class="token-logo" onerror="this.src='https://via.placeholder.com/36x36?text=${symbol[0]}'">
+                        <div class="coin-name">
+                            <h4>${symbol}</h4>
+                            <p>${coinNames[symbol]}</p>
+                        </div>
+                    </div>
+                    <div class="coin-price">
+                        <h4>$${price.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</h4>
+                        <p class="${changeClass}"><i class="fa-solid ${changeIcon}"></i> ${changeSign}${change}%</p>
+                    </div>
+                </div>
+            `;
+        });
+
+        // 3. Render to screen
+        listContainer.innerHTML = htmlContent;
+    }
+
+    // Initialize
+    loadMarkets();
+</script>
+</body>
+</html>

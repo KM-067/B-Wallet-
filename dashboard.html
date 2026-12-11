@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>My Wallet</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js for the portfolio graph -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { 
+            --bg-main: #0b0e11; --bg-card: #181a20; --text-main: #ffffff; --text-muted: #848e9c; 
+            --gold: #FCD535; --red: #f6465d; --green: #0ecb81; --border: #2b3139;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg-main); color: var(--text-main); display: flex; justify-content: center; min-height: 100vh; overflow-x: hidden; }
+        
+        /* Toast & Loader */
+        .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-20px); background: var(--red); color: white; padding: 12px 24px; border-radius: 25px; font-weight: bold; font-size: 14px; z-index: 9999; opacity: 0; transition: 0.3s; pointer-events: none; box-shadow: 0 4px 15px rgba(0,0,0,0.5);}
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+        .toast.success { background: var(--green); color: black; }
+        
+        /* Skeleton Loading */
+        .skeleton { background: linear-gradient(90deg, #181a20 25%, #2b3139 50%, #181a20 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 8px; }
+        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+        .mobile-container { width: 100%; max-width: 500px; padding: 20px; padding-bottom: 110px; }
+        
+        /* Header */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; margin-top: 10px;}
+        .user-profile { display: flex; align-items: center; gap: 12px; }
+        
+        /* PROFILE ICON (Binance Squircle) */
+        .avatar { 
+            width: 45px; 
+            height: 45px; 
+            border-radius: 12px; 
+            background: #1e2026; 
+            border: 1px solid var(--border);
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+        }
+        .avatar img { 
+            width: 28px; 
+            height: 28px; 
+            object-fit: contain; 
+        }
+
+        .user-info h4 { font-size: 14px; color: var(--text-muted); }
+        .user-info p { font-size: 16px; font-weight: 600; }
+        .header-icons { display: flex; gap: 10px; }
+        .icon-btn { background: var(--bg-card); border: 1px solid var(--border); color: white; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; display: flex; justify-content: center; align-items: center; font-size: 16px; transition: 0.2s;}
+        .icon-btn:active { transform: scale(0.9); }
+
+        /* Balance & Chart */
+        .balance-section { text-align: center; margin-bottom: 20px; }
+        .balance-amount { font-size: 48px; font-weight: 700; letter-spacing: -1px; }
+        .balance-change { color: var(--green); font-size: 14px; margin-top: 4px; font-weight: 500; display: flex; justify-content: center; align-items: center; gap: 5px; }
+        .chart-container { height: 120px; width: 100%; margin-bottom: 24px; position: relative; }
+
+        /* Slim Action Buttons */
+        .actions { display: flex; flex-direction: row; gap: 10px; margin-bottom: 28px; width: 100%; }
+        .action-btn { 
+            flex: 1; 
+            padding: 12px 0; 
+            border-radius: 8px; 
+            font-weight: 600; 
+            font-size: 14px; 
+            cursor: pointer; 
+            text-align: center; 
+            border: none; 
+            transition: transform 0.1s, opacity 0.2s; 
+            display: flex; 
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+        }
+        .action-btn i { font-size: 14px; }
+        .action-btn.primary { background: var(--gold); color: black; }
+        .action-btn.secondary { background: var(--bg-card); color: white; border: 1px solid var(--border); }
+        .action-btn:active { transform: scale(0.96); opacity: 0.8; }
+
+        /* Section Titles */
+        .section-title { display: flex; justify-content: space-between; align-items: center; font-size: 16px; font-weight: 600; margin-bottom: 12px; color: white; margin-top: 25px;}
+        .section-title.first { margin-top: 0; }
+        .section-title a { color: var(--text-muted); font-size: 13px; text-decoration: none; }
+        .section-title .title-text { display: flex; align-items: center; gap: 8px; }
+
+        /* Tokens / Watchlist */
+        .token-card { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: var(--bg-card); border-radius: 16px; margin-bottom: 8px; border: 1px solid var(--border); }
+        .token-info { display: flex; align-items: center; gap: 12px; }
+        .token-logo { width: 42px; height: 42px; border-radius: 50%; background: var(--bg-main); padding: 5px; }
+        .token-name h4 { font-size: 16px; font-weight: 600; }
+        .token-name p { font-size: 13px; color: var(--text-muted); }
+        .token-value { text-align: right; }
+        .token-value h4 { font-size: 16px; font-weight: 600; }
+        .token-value p { font-size: 13px; }
+        .price-up { color: var(--green); }
+        .price-down { color: var(--red); }
+
+        /* Perps Scroll Section */
+        .perps-scroll { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
+        .perps-scroll::-webkit-scrollbar { display: none; }
+        .perps-card { background: var(--bg-card); border-radius: 16px; padding: 15px; min-width: 140px; border: 1px solid var(--border); position: relative; }
+        .perps-icon-wrapper { position: relative; width: 40px; height: 40px; margin-bottom: 15px; }
+        .perps-main-icon { width: 100%; height: 100%; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 20px; font-weight: bold; color: white; }
+        .perps-badge-icon { position: absolute; bottom: -2px; right: -2px; width: 18px; height: 18px; background: #000; border-radius: 50%; display: flex; justify-content: center; align-items: center; border: 2px solid var(--bg-card); }
+        .perps-badge-icon i { color: var(--green); font-size: 8px; }
+        .perps-name { font-size: 16px; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+        .perps-lev { background: #2b3139; font-size: 10px; padding: 2px 6px; border-radius: 4px; color: var(--text-muted); }
+        .perps-vol { font-size: 12px; color: var(--text-muted); margin-top: 5px; }
+
+        /* Watchlist Section */
+        .watchlist-item { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .watchlist-info { display: flex; align-items: center; gap: 12px; }
+        .watchlist-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 18px; }
+        .watchlist-name h4 { font-size: 16px; font-weight: 600; }
+        .watchlist-name p { font-size: 12px; color: var(--text-muted); }
+        .watchlist-price { text-align: right; }
+        .watchlist-price h4 { font-size: 16px; font-weight: 600; }
+        .watchlist-price p { font-size: 13px; margin-top: 2px;}
+
+        /* Native App Bottom Nav */
+        .bottom-nav { 
+            position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 500px; 
+            background: rgba(24, 26, 32, 0.98); backdrop-filter: blur(20px); border-top: 1px solid var(--border); 
+            display: flex; justify-content: space-around; align-items: center; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); z-index: 999;
+        }
+        .nav-item { color: var(--text-muted); text-decoration: none; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; width: 33%; transition: color 0.3s;}
+        .nav-item i { font-size: 20px; }
+        .nav-item span { font-size: 11px; font-weight: 500; }
+        .nav-item.active { color: var(--gold); }
+
+        /* Modals */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; justify-content: center; align-items: flex-end; }
+        .modal-content { background: var(--bg-card); padding: 20px; border-radius: 20px 20px 0 0; width: 100%; max-width: 500px; animation: slideUpModal 0.3s cubic-bezier(0.16,1,0.3,1); }
+        @keyframes slideUpModal { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .modal-center { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1001; justify-content: center; align-items: center; padding: 20px;}
+        .modal-center-content { background: var(--bg-card); padding: 30px 20px; border-radius: 20px; width: 100%; max-width: 350px; text-align: center; border: 1px solid var(--border);}
+        .modal-header { display: flex; justify-content: space-between; margin-bottom: 20px; color: var(--gold);}
+        .btn-primary { width: 100%; padding: 15px; background: var(--gold); color: black; border: none; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; margin-top: 10px;}
+        .btn-primary:disabled { opacity: 0.5; }
+        
+        .deposit-address-box { background: var(--bg-main); padding: 15px; border-radius: 12px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .address-text { font-family: monospace; font-size: 14px; word-break: break-all; text-align: left; color: var(--gold); padding-right: 10px; }
+        .withdraw-step { display: none; }
+        .withdraw-step.active { display: block; }
+        .form-group { margin-bottom: 15px; text-align: left;}
+        .form-group label { font-size: 12px; color: var(--text-muted); margin-bottom: 5px; display: block;}
+        .form-group input, .form-group select { width: 100%; padding: 12px; background: var(--bg-main); border: 1px solid var(--border); color: white; border-radius: 8px; font-size: 16px; outline: none; }
+        .code-input { width: 100%; padding: 15px; background: var(--bg-main); border: 1px solid var(--gold); color: var(--gold); border-radius: 8px; font-size: 24px; font-weight: bold; text-align: center; letter-spacing: 5px; text-transform: uppercase; outline: none; margin-bottom: 15px;}
+        .success-overlay { position: fixed; inset: 0; background: rgba(11, 14, 17, 0.95); z-index: 10000; display: none; justify-content: center; align-items: center; flex-direction: column; padding: 20px; }
+        .success-overlay.show { display: flex; }
+        .check-circle { width: 100px; height: 100px; border-radius: 50%; background: rgba(14, 203, 129, 0.1); border: 2px solid var(--green); display: flex; justify-content: center; align-items: center; margin-bottom: 25px; }
+        .check-svg { width: 50px; height: 50px; }
+        .check-svg path { stroke: var(--green); stroke-width: 4; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 60; stroke-dashoffset: 60; animation: drawCheck 0.6s 0.3s ease forwards; }
+        @keyframes drawCheck { to { stroke-dashoffset: 0; } }
+    </style>
+</head>
+<body>
+
+<div id="toast" class="toast">Notification</div>
+
+<div class="mobile-container">
+    <!-- Header with Binance Profile Icon -->
+    <div class="header">
+        <div class="user-profile">
+            <div class="avatar">
+                <img src="https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/bnb.png" alt="Binance Profile">
+            </div>
+            <div class="user-info">
+                <h4>Welcome back,</h4>
+                <p id="user-email-display">Loading...</p>
+            </div>
+        </div>
+        <div class="header-icons">
+            <button class="icon-btn" onclick="window.location.reload()"><i class="fa-solid fa-rotate-right"></i></button>
+            <button class="icon-btn" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i></button>
+        </div>
+    </div>
+
+    <!-- Balance & Chart -->
+    <div class="balance-section">
+        <div class="balance-amount" id="total-balance"><span class="skeleton" style="display:inline-block; width: 150px; height: 45px;"></span></div>
+        <div class="balance-change" id="balance-change"><span class="skeleton" style="display:inline-block; width: 80px; height: 15px; margin-top: 10px;"></span></div>
+    </div>
+
+    <div class="chart-container">
+        <canvas id="portfolioChart"></canvas>
+    </div>
+
+    <!-- Slim Action Buttons -->
+    <div class="actions">
+        <button class="action-btn secondary" onclick="window.location.href='swap.html'"><i class="fa-solid fa-rotate"></i> Swap</button>
+        <button class="action-btn primary" onclick="openModal('deposit-modal')"><i class="fa-solid fa-arrow-down"></i> Deposit</button>
+        <button class="action-btn secondary" onclick="openWithdrawModal()"><i class="fa-solid fa-arrow-up"></i> Withdraw</button>
+    </div>
+
+    <!-- My Tokens -->
+    <div class="section-title">
+        <span class="title-text">My Tokens</span>
+    </div>
+    <div id="tokens-container">
+        <div class="token-card skeleton" style="height: 75px; border: none;"></div>
+        <div class="token-card skeleton" style="height: 75px; border: none;"></div>
+    </div>
+
+    <!-- Perps Section -->
+    <div class="section-title">
+        <span class="title-text">Perps <i class="fa-solid fa-chevron-right" style="font-size: 12px;"></i></span>
+    </div>
+    <div class="perps-scroll">
+        <div class="perps-card">
+            <div class="perps-icon-wrapper">
+                <div class="perps-main-icon" style="background: #f7931a;"><i class="fa-brands fa-bitcoin"></i></div>
+                <div class="perps-badge-icon"><i class="fa-solid fa-arrow-trend-up"></i></div>
+            </div>
+            <div class="perps-name">BTC <span class="perps-lev">40x</span></div>
+            <div class="perps-vol">$2.71B Vol</div>
+        </div>
+        <div class="perps-card">
+            <div class="perps-icon-wrapper">
+                <div class="perps-main-icon" style="background: #14f195; color: #0b0e11;"><i class="fa-solid fa-infinity"></i></div>
+                <div class="perps-badge-icon"><i class="fa-solid fa-arrow-trend-up"></i></div>
+            </div>
+            <div class="perps-name">HYPE <span class="perps-lev">10x</span></div>
+            <div class="perps-vol">$1.79B Vol</div>
+        </div>
+        <div class="perps-card">
+            <div class="perps-icon-wrapper">
+                <div class="perps-main-icon" style="background: #627eea;"><i class="fa-brands fa-ethereum"></i></div>
+                <div class="perps-badge-icon"><i class="fa-solid fa-arrow-trend-up"></i></div>
+            </div>
+            <div class="perps-name">ETH <span class="perps-lev">25x</span></div>
+            <div class="perps-vol">$1.14B Vol</div>
+        </div>
+    </div>
+
+    <!-- Watchlist Section -->
+    <div class="section-title">
+        <span class="title-text">Watchlist <i class="fa-solid fa-chevron-right" style="font-size: 12px;"></i></span>
+    </div>
+    <div id="watchlist-container">
+        <div class="watchlist-item skeleton" style="height: 70px; border: none; margin-bottom: 5px;"></div>
+        <div class="watchlist-item skeleton" style="height: 70px; border: none;"></div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="section-title">
+        <span class="title-text">Recent Activity</span>
+        <a href="#">View All</a>
+    </div>
+    <div id="transactions-container">
+        <div class="tx-card skeleton" style="height: 70px; border: none;"></div>
+    </div>
+</div>
+
+<!-- Native App Bottom Nav -->
+<div class="bottom-nav">
+    <a href="index.html" class="nav-item active"><i class="fa-solid fa-house"></i><span>Home</span></a>
+    <a href="markets.html" class="nav-item"><i class="fa-solid fa-arrow-trend-up"></i><span>Markets</span></a>
+    <a href="swap.html" class="nav-item"><i class="fa-solid fa-rotate"></i><span>Swap</span></a>
+</div>
+
+<!-- DEPOSIT MODAL -->
+<div class="modal" id="deposit-modal">
+    <div class="modal-content" style="text-align: center;">
+        <div class="modal-header"><h3>Deposit Bitcoin</h3><i class="fa-solid fa-xmark" onclick="closeModal('deposit-modal')" style="cursor:pointer;"></i></div>
+        <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 20px;">Copy your Bitcoin address to deposit coins.</p>
+        <div style="background: white; padding: 15px; border-radius: 12px; display: inline-block; margin-bottom: 20px;">
+            <i class="fa-solid fa-qrcode" style="font-size: 100px; color: #0b0e11;"></i>
+        </div>
+        <div class="deposit-address-box">
+            <span class="address-text" id="btc-address">35q7HRHk73ZrvbYrrez8RpM7CcSUb8HPux</span>
+            <button class="btn-primary" style="width: auto; padding: 10px 15px; margin:0;" onclick="copyAddress()"><i class="fa-regular fa-copy"></i> Copy</button>
+        </div>
+        <p style="font-size: 12px; color: var(--green); text-align: left; padding: 0 5px;">
+            <i class="fa-solid fa-circle-info"></i> Only send Bitcoin (BTC) to this address.
+        </p>
+    </div>
+</div>
+
+<!-- WITHDRAWAL MODAL -->
+<div class="modal" id="withdraw-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="withdraw-title">Withdraw Funds</h3>
+            <i class="fa-solid fa-xmark" onclick="closeModal('withdraw-modal')" style="cursor:pointer;"></i>
+        </div>
+        <div class="withdraw-step active" id="withdraw-step-1">
+            <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 15px;">Select your preferred withdrawal method.</p>
+            <div class="token-card" onclick="selectMethod('Bitcoin')">
+                <div class="token-info"><i class="fa-brands fa-bitcoin" style="color:#f7931a; font-size:24px;"></i><div class="token-name"><h4>Bitcoin (BTC)</h4><p>Withdraw to crypto wallet</p></div></div>
+                <i class="fa-solid fa-chevron-right" style="color: var(--text-muted);"></i>
+            </div>
+            <div class="token-card" onclick="selectMethod('PayPal')">
+                <div class="token-info"><i class="fa-brands fa-paypal" style="color:#003087; font-size:24px;"></i><div class="token-name"><h4>PayPal</h4><p>Fast transfer</p></div></div>
+                <i class="fa-solid fa-chevron-right" style="color: var(--text-muted);"></i>
+            </div>
+            <div class="token-card" onclick="selectMethod('Bank Transfer')">
+                <div class="token-info"><i class="fa-solid fa-building-columns" style="color:var(--gold); font-size:24px;"></i><div class="token-name"><h4>Bank Transfer</h4><p>Direct deposit</p></div></div>
+                <i class="fa-solid fa-chevron-right" style="color: var(--text-muted);"></i>
+            </div>
+        </div>
+        <div class="withdraw-step" id="withdraw-step-2">
+            <div class="form-group">
+                <label>Coin to Withdraw</label>
+                <select id="withdraw-coin" onchange="updateWithdrawBalanceText()"><option value="USDT">USDT</option><option value="BTC">BTC</option></select>
+            </div>
+            <div class="form-group">
+                <label><span>Amount</span><span id="withdraw-available-text" style="color: var(--gold); float:right;">Available: 0</span></label>
+                <input type="number" id="withdraw-amount" placeholder="0.00" step="any">
+            </div>
+            <div id="method-specific-inputs"></div>
+            <button class="btn-primary" onclick="proceedToAdminCode()">Continue</button>
+        </div>
+    </div>
+</div>
+
+<!-- ADMIN CODE MODAL -->
+<div class="modal-center" id="admin-code-modal">
+    <div class="modal-center-content">
+        <i class="fa-solid fa-shield-halved" style="font-size: 40px; color: var(--gold); margin-bottom: 15px;"></i>
+        <h3 style="margin-bottom: 8px;">Security Check</h3>
+        <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px;">Enter your Withdrawal Code to complete the transaction.</p>
+        <input type="text" id="admin-code-input" class="code-input" placeholder="XXXXXX" maxlength="15">
+        
+        <button class="btn-primary" id="btn-confirm-withdraw" onclick="executeWithdraw()">Confirm Withdrawal</button>
+        
+        <!-- NEW BACK BUTTON -->
+        <button onclick="backToWithdraw()" style="background: none; border: none; color: var(--text-muted); font-size: 14px; margin-top: 15px; cursor: pointer; text-decoration: underline;">
+            Cancel & Go Back
+        </button>
+        
+    </div>
+</div>
+
+<!-- SUCCESS MODAL -->
+<div class="success-overlay" id="success-modal">
+    <div class="check-circle"><svg class="check-svg" viewBox="0 0 52 52"><path d="M14 27 L22 35 L38 18" /></svg></div>
+    <h2 style="margin-bottom: 10px;">Success!</h2>
+    <p id="success-message" style="color: var(--text-muted); text-align: center; margin-bottom: 20px;">Your withdrawal was successful.</p>
+    <button class="btn-primary" style="max-width: 200px;" onclick="window.location.reload()">Done</button>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { getFirestore, doc, getDoc, updateDoc, addDoc, collection, getDocs, increment, onSnapshot, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDFY5V4Ng4Q3TYhWsOmw6vEKAWGvAaNHkQ", authDomain: "strak-6389d.firebaseapp.com",
+      projectId: "strak-6389d", storageBucket: "strak-6389d.firebasestorage.app",
+      messagingSenderId: "295093918175", appId: "1:295093918175:web:1c84a7b03e8d83168bcc6a"
+    };
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let currentUserId = null;
+    let currentWalletId = null;
+    let currentBalances = {};
+    let dbPrices = {};
+    let selectedMethod = '';
+    let pendingWithdrawalData = null;
+    let portfolioChartInstance = null;
+
+    const watchlistCoins = [
+        { symbol: 'ETH', name: 'Ethereum', mcap: '$284.72B', color: '#627eea', icon: 'fa-brands fa-ethereum' },
+        { symbol: 'BTC', name: 'Bitcoin', mcap: '$1.62T', color: '#f7931a', icon: 'fa-brands fa-bitcoin' },
+        { symbol: 'BNB', name: 'Binance Coin', mcap: '$97.74B', color: '#f3ba2f', icon: 'fa-solid fa-cube' },
+        { symbol: 'SOL', name: 'Solana', mcap: '$59.28B', color: '#14f195', icon: 'fa-solid fa-layer-group' }
+    ];
+
+    window.showToast = function(msg, success=false) {
+        const t = document.getElementById('toast');
+        t.innerText = msg; t.className = success ? 'toast success show' : 'toast show';
+        setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    window.openModal = (id) => document.getElementById(id).style.display = 'flex';
+    window.closeModal = (id) => document.getElementById(id).style.display = 'none';
+    window.logout = () => signOut(auth).then(() => window.location.href = 'login.html');
+
+    window.copyAddress = function() {
+        navigator.clipboard.writeText(document.getElementById('btc-address').innerText);
+        showToast("Address copied!", true);
+    }
+
+    // NEW FUNCTION FOR THE BACK BUTTON
+    window.backToWithdraw = function() {
+        closeModal('admin-code-modal');
+        document.getElementById('withdraw-modal').style.display = 'flex';
+        // Ensures they land back on the step where they enter the amount
+        document.getElementById('withdraw-step-1').classList.remove('active');
+        document.getElementById('withdraw-step-2').classList.add('active');
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            currentUserId = user.uid;
+            document.getElementById('user-email-display').innerText = user.email.split('@')[0];
+            
+            const userDoc = await getDoc(doc(db, "users", currentUserId));
+            
+            if (userDoc.exists()) {
+                if (userDoc.data().status === 'frozen' || userDoc.data().status === 'blocked') {
+                    await signOut(auth); alert("Account restricted."); window.location.href = 'login.html'; return;
+                }
+
+                currentWalletId = userDoc.data().activeWalletId;
+                
+                const coinsSnapshot = await getDocs(collection(db, "coins"));
+                coinsSnapshot.forEach(d => dbPrices[d.id] = d.data().price);
+
+                onSnapshot(doc(db, "wallets", currentWalletId), (walletSnap) => {
+                    if (walletSnap.exists()) {
+                        currentBalances = walletSnap.data().balances || {};
+                        renderDashboard();
+                    }
+                });
+
+                loadTransactions();
+                renderWatchlist();
+            }
+        } else { window.location.href = 'login.html'; }
+    });
+
+    function animateValue(obj, start, end, duration) {
+        let startTimestamp = null;
+        const step = (timestamp) => {
+            if (!startTimestamp) startTimestamp = timestamp;
+            const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+            obj.innerHTML = '$' + (progress * (end - start) + start).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            if (progress < 1) window.requestAnimationFrame(step);
+        };
+        window.requestAnimationFrame(step);
+    }
+
+    function renderDashboard() {
+        const fallbackPrices = { 'BTC': 80000, 'ETH': 2300, 'USDT': 1.00, 'SOL': 145.20, 'BNB': 580.10 };
+        let totalUSD = 0;
+        const container = document.getElementById('tokens-container');
+        container.innerHTML = '';
+
+        for (const [coin, amount] of Object.entries(currentBalances)) {
+            if (amount <= 0) continue; 
+            const price = dbPrices[coin] || fallbackPrices[coin] || 0;
+            const value = amount * price;
+            totalUSD += value;
+            
+            const change = (Math.random() * (5 - (-5)) + (-5)).toFixed(2);
+            const changeClass = change >= 0 ? 'price-up' : 'price-down';
+            const changeIcon = change >= 0 ? 'fa-caret-up' : 'fa-caret-down';
+
+            const iconUrl = `https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/${coin.toLowerCase()}.png`;
+            
+            container.innerHTML += `
+                <div class="token-card">
+                    <div class="token-info">
+                        <img src="${iconUrl}" class="token-logo" onerror="this.src='https://via.placeholder.com/42x42?text=' + '${coin[0]}'">
+                        <div class="token-name"><h4>${coin}</h4><p>${amount} ${coin}</p></div>
+                    </div>
+                    <div class="token-value">
+                        <h4>$${value.toFixed(2)}</h4>
+                        <p class="${changeClass}"><i class="fa-solid ${changeIcon}"></i> ${Math.abs(change)}%</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        animateValue(document.getElementById('total-balance'), 0, totalUSD, 1000);
+        const portfolioChange = (Math.random() * 2 + 0.5).toFixed(2);
+        document.getElementById('balance-change').innerHTML = `<i class="fa-solid fa-arrow-trend-up"></i> +$${portfolioChange} (24h)`;
+        renderChart(totalUSD);
+    }
+
+    function renderChart(currentTotal) {
+        const ctx = document.getElementById('portfolioChart').getContext('2d');
+        const labels = Array.from({length: 10}, (_, i) => i);
+        const dataPoints = Array.from({length: 10}, () => currentTotal * (0.9 + Math.random() * 0.2));
+
+        if (portfolioChartInstance) portfolioChartInstance.destroy();
+
+        let gradient = ctx.createLinearGradient(0, 0, 0, 120);
+        gradient.addColorStop(0, 'rgba(252, 213, 53, 0.4)');
+        gradient.addColorStop(1, 'rgba(252, 213, 53, 0.0)');
+
+        portfolioChartInstance = new Chart(ctx, {
+            type: 'line', data: { labels: labels, datasets: [{ data: dataPoints, borderColor: '#FCD535', borderWidth: 2, backgroundColor: gradient, fill: true, pointRadius: 0, tension: 0.4 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { enabled: false } }, scales: { x: { display: false }, y: { display: false } }, layout: { padding: 0 } }
+        });
+    }
+
+    function renderWatchlist() {
+        const container = document.getElementById('watchlist-container');
+        container.innerHTML = '';
+        const fallbacks = { 'BTC': 80000, 'ETH': 2300, 'USDT': 1.00, 'SOL': 145.20, 'BNB': 580.10 };
+
+        watchlistCoins.forEach(coin => {
+            const price = dbPrices[coin.symbol] || fallbacks[coin.symbol] || 0;
+            const change = (Math.random() * (4 - (-4)) + (-4)).toFixed(2); 
+            const changeClass = change >= 0 ? 'price-up' : 'price-down';
+
+            container.innerHTML += `
+                <div class="watchlist-item">
+                    <div class="watchlist-info">
+                        <div class="watchlist-icon" style="background: ${coin.color}20; color: ${coin.color};"><i class="${coin.icon}"></i></div>
+                        <div class="watchlist-name">
+                            <h4>${coin.symbol}</h4>
+                            <p>${coin.mcap} MCap</p>
+                        </div>
+                    </div>
+                    <div class="watchlist-price">
+                        <h4>$${price.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</h4>
+                        <p class="${changeClass}">${change}%</p>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    async function loadTransactions() {
+        const txContainer = document.getElementById('transactions-container');
+        txContainer.innerHTML = '';
+        
+        try {
+            const querySnapshot = await getDocs(collection(db, "transactions"));
+            let html = '';
+            let count = 0;
+
+            const sortedDocs = querySnapshot.docs.sort((a, b) => {
+                const timeA = a.data().timestamp?.toMillis() || 0;
+                const timeB = b.data().timestamp?.toMillis() || 0;
+                return timeB - timeA;
+            });
+
+            sortedDocs.forEach(doc => {
+                const tx = doc.data();
+                if (tx.fromUid !== currentUserId || count >= 3) return;
+                
+                const isOut = tx.type === 'external_withdrawal';
+                const icon = isOut ? 'fa-arrow-up' : 'fa-arrow-down';
+                const colorClass = isOut ? 'out' : 'in';
+                const sign = isOut ? '-' : '+';
+                const title = isOut ? 'Withdrawal' : (tx.type === 'swap' ? 'Swap' : 'Deposit');
+
+                html += `
+                    <div class="token-card">
+                        <div class="token-info">
+                            <div class="watchlist-icon ${colorClass}" style="background: rgba(${isOut ? '246,70,93' : '14,203,129'}, 0.1); color: var(--${isOut ? 'red' : 'green'});"><i class="fa-solid ${icon}"></i></div>
+                            <div class="token-name">
+                                <h4>${title}</h4>
+                                <p>${tx.method || 'App'}</p>
+                            </div>
+                        </div>
+                        <div class="token-value ${colorClass}" style="color: var(--${isOut ? 'red' : 'green'});">
+                            <h4>${sign}${tx.amount} ${tx.coin}</h4>
+                            <p style="color: var(--text-muted);">Recent</p>
+                        </div>
+                    </div>
+                `;
+                count++;
+            });
+
+            if (html === '') html = `<p style="text-align:center; color:var(--text-muted); font-size:14px; margin-top:10px;">No recent activity.</p>`;
+            txContainer.innerHTML = html;
+        } catch (error) {
+            txContainer.innerHTML = `<p style="text-align:center; color:var(--text-muted); font-size:14px; margin-top:10px;">Could not load activity.</p>`;
+        }
+    }
+
+    // WITHDRAWAL LOGIC
+    window.openWithdrawModal = function() {
+        document.getElementById('withdraw-step-1').classList.add('active');
+        document.getElementById('withdraw-step-2').classList.remove('active');
+        document.getElementById('withdraw-title').innerText = 'Withdraw Funds';
+        document.getElementById('withdraw-modal').style.display = 'flex';
+    }
+
+    window.selectMethod = function(method) {
+        selectedMethod = method;
+        document.getElementById('withdraw-title').innerText = `Withdraw via ${method}`;
+        const inputs = document.getElementById('method-specific-inputs');
+        
+        if (method === 'Bitcoin') inputs.innerHTML = `<div class="form-group"><label>BTC Address</label><input type="text" id="withdraw-address" placeholder="Enter BTC address"></div>`;
+        else if (method === 'PayPal') inputs.innerHTML = `<div class="form-group"><label>PayPal Email</label><input type="email" id="withdraw-address" placeholder="Enter PayPal email"></div>`;
+        else inputs.innerHTML = `<div class="form-group"><label>Account Number</label><input type="text" id="withdraw-address" placeholder="Enter account number"></div>`;
+
+        document.getElementById('withdraw-step-1').classList.remove('active');
+        document.getElementById('withdraw-step-2').classList.add('active');
+        updateWithdrawBalanceText();
+    }
+
+    window.updateWithdrawBalanceText = function() {
+        const coin = document.getElementById('withdraw-coin').value;
+        document.getElementById('withdraw-available-text').innerText = `Available: ${currentBalances[coin] || 0} ${coin}`;
+    }
+
+    window.proceedToAdminCode = function() {
+        const coin = document.getElementById('withdraw-coin').value;
+        const amount = parseFloat(document.getElementById('withdraw-amount').value);
+        const address = document.getElementById('withdraw-address').value;
+
+        if (!address) return showToast("Please enter address details.");
+        if (isNaN(amount) || amount <= 0) return showToast("Enter a valid amount.");
+        if ((currentBalances[coin] || 0) < amount) return showToast(`Insufficient ${coin} balance!`);
+
+        pendingWithdrawalData = { coin, amount, address, method: selectedMethod };
+        closeModal('withdraw-modal');
+        document.getElementById('admin-code-modal').style.display = 'flex';
+    }
+
+    window.executeWithdraw = async function() {
+        const code = document.getElementById('admin-code-input').value.trim().toUpperCase();
+        if (!code) return showToast("Enter the Admin Code.");
+
+        const btn = document.getElementById('btn-confirm-withdraw');
+        btn.innerText = "Processing..."; btn.disabled = true;
+
+        try {
+            const codeRef = doc(db, "withdrawal_codes", code);
+            const codeSnap = await getDoc(codeRef);
+            
+            if (!codeSnap.exists() || codeSnap.data().status !== 'active') throw new Error("Invalid or used code.");
+            if (codeSnap.data().coin !== 'ALL' && codeSnap.data().coin !== pendingWithdrawalData.coin) throw new Error(`Code only valid for ${codeSnap.data().coin}`);
+
+            await updateDoc(doc(db, "wallets", currentWalletId), { [`balances.${pendingWithdrawalData.coin}`]: increment(-pendingWithdrawalData.amount) });
+            await updateDoc(codeRef, { status: "used", usedBy: currentUserId, usedAt: new Date() });
+            
+            await addDoc(collection(db, "transactions"), {
+                type: "external_withdrawal", fromUid: currentUserId, fromWalletId: currentWalletId,
+                amount: pendingWithdrawalData.amount, coin: pendingWithdrawalData.coin, 
+                method: pendingWithdrawalData.method, address: pendingWithdrawalData.address, timestamp: new Date()
+            });
+
+            closeModal('admin-code-modal');
+            document.getElementById('success-message').innerText = `Successfully withdrawn ${pendingWithdrawalData.amount} ${pendingWithdrawalData.coin} via ${pendingWithdrawalData.method}.`;
+            document.getElementById('success-modal').classList.add('show');
+            
+            setTimeout(() => loadTransactions(), 2000);
+        } catch (e) { 
+            showToast(e.message); 
+            btn.innerText = "Confirm Withdrawal"; btn.disabled = false;
+        }
+    }
+</script>
+</body>
+</html>

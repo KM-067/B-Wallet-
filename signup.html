@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Create Account</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root { 
+        --bg-main: #0b0e11; --bg-card: #181a20; --text-main: #ffffff; --text-muted: #848e9c; 
+        --gold: #FCD535; --red: #f6465d; --border: #2b3139;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    
+    body { background-color: var(--bg-main); color: var(--text-main); display: flex; justify-content: center; min-height: 100vh; padding: 20px; }
+    
+    .signup-box { 
+        background: var(--bg-card); 
+        padding: 30px; 
+        border-radius: 20px; 
+        width: 100%; 
+        max-width: 450px; 
+        border: 1px solid var(--border); 
+        text-align: center;
+        margin: auto;
+        animation: fadeIn 0.5s ease-out;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    .header-top { display: flex; align-items: center; justify-content: flex-start; margin-bottom: 20px; }
+    .back-btn { color: var(--text-muted); font-size: 18px; text-decoration: none; transition: 0.2s; }
+    .back-btn:hover { color: var(--gold); }
+
+    .logo-wrapper { width: 60px; height: 60px; border-radius: 16px; background: #1e2026; border: 1px solid var(--border); display: flex; justify-content: center; align-items: center; margin: 0 auto 15px;}
+    .logo-wrapper img { width: 36px; height: 36px; object-fit: contain; }
+
+    h2 { margin-bottom: 25px; font-size: 22px; font-weight: 700; }
+    
+    .input-group { margin-bottom: 12px; position: relative; text-align: left;}
+    .input-group i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 14px; z-index: 1;}
+    
+    .input-group input { 
+        width: 100%; 
+        padding: 15px 15px 15px 45px; 
+        background: var(--bg-main); 
+        border: 1px solid var(--border); 
+        color: white; 
+        border-radius: 12px; 
+        font-size: 14px; 
+        outline: none; 
+        transition: 0.2s;
+        font-family: inherit;
+    }
+    .input-group input:focus { border-color: var(--gold); }
+    .input-group input::placeholder { color: var(--text-muted); opacity: 1; }
+
+    /* Remove native styling for date input when it transforms */
+    .input-group input[type="date"] {
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+        text-align: left;
+        color: var(--text-main);
+    }
+    .input-group input[type="date"]::-webkit-calendar-picker-indicator {
+        filter: invert(1);
+        opacity: 0.5;
+        cursor: pointer;
+    }
+
+    /* Terms Checkbox */
+    .terms-group { display: flex; align-items: flex-start; gap: 10px; margin: 15px 0; text-align: left; }
+    .terms-group input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--gold); margin-top: 2px; cursor: pointer; }
+    .terms-group label { font-size: 12px; color: var(--text-muted); line-height: 1.4; cursor: pointer; }
+    .terms-group a { color: var(--gold); text-decoration: none; }
+
+    .auth-btn { 
+        width: 100%; 
+        padding: 15px; 
+        background: var(--gold); 
+        color: black; 
+        border: none; 
+        border-radius: 12px; 
+        font-weight: 700; 
+        font-size: 16px; 
+        cursor: pointer; 
+        margin-top: 5px;
+        transition: 0.2s;
+    }
+    .auth-btn:active { transform: scale(0.98); }
+    .auth-btn:disabled { opacity: 0.7; cursor: not-allowed; }
+
+    #error { color: var(--red); font-size: 13px; margin-top: 15px; display: none; background: rgba(246, 70, 93, 0.1); padding: 10px; border-radius: 8px; border: 1px solid rgba(246, 70, 93, 0.3);}
+    
+    .auth-link { margin-top: 20px; font-size: 14px; color: var(--text-muted); }
+    .auth-link a { color: var(--gold); text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <div class="signup-box">
+    <!-- Back Button -->
+    <div class="header-top">
+        <a href="index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a>
+    </div>
+
+    <!-- Logo -->
+    <div class="logo-wrapper">
+        <img src="https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/bnb.png" alt="Logo">
+    </div>
+    
+    <h2>Create Account</h2>
+    
+    <div class="input-group">
+      <i class="fa-regular fa-user"></i>
+      <input type="text" id="fullName" placeholder="Full Name">
+    </div>
+
+    <div class="input-group">
+      <i class="fa-regular fa-envelope"></i>
+      <input type="email" id="signupEmail" placeholder="Email Address">
+    </div>
+    
+    <!-- FIXED DATE OF BIRTH FIELD -->
+    <div class="input-group">
+      <i class="fa-regular fa-calendar"></i>
+      <input type="text" id="dob" placeholder="Date of Birth" 
+             onfocus="(this.type='date')" 
+             onblur="if(!this.value) this.type='text'" 
+             max="2010-01-01">
+    </div>
+
+    <div class="input-group">
+      <i class="fa-solid fa-location-dot"></i>
+      <input type="text" id="address" placeholder="Residential Address">
+    </div>
+    
+    <div class="input-group">
+      <i class="fa-solid fa-lock"></i>
+      <input type="password" id="signupPassword" placeholder="Password">
+    </div>
+
+    <div class="input-group">
+      <i class="fa-solid fa-lock"></i>
+      <input type="password" id="confirmPassword" placeholder="Confirm Password">
+    </div>
+
+    <div class="terms-group">
+      <input type="checkbox" id="terms">
+      <label for="terms">I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>, and I confirm I am 18 years or older.</label>
+    </div>
+    
+    <button class="auth-btn" id="signupBtn" onclick="signup()">Sign Up</button>
+    
+    <div id="error"></div>
+    
+    <div class="auth-link">
+      Already have an account? <a href="login.html">Login</a>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDFY5V4Ng4Q3TYhWsOmw6vEKAWGvAaNHkQ", authDomain: "strak-6389d.firebaseapp.com",
+      projectId: "strak-6389d", storageBucket: "strak-6389d.firebasestorage.app",
+      messagingSenderId: "295093918175", appId: "1:295093918175:web:1c84a7b03e8d83168bcc6a"
+    };
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    window.signup = async function() {
+      const name = document.getElementById("fullName").value.trim();
+      const email = document.getElementById("signupEmail").value.trim();
+      const dob = document.getElementById("dob").value;
+      const address = document.getElementById("address").value.trim();
+      const password = document.getElementById("signupPassword").value;
+      const confirm = document.getElementById("confirmPassword").value;
+      const terms = document.getElementById("terms").checked;
+      
+      const errorDiv = document.getElementById("error");
+      const btn = document.getElementById("signupBtn");
+
+      errorDiv.style.display = "none";
+
+      // Validation
+      if (!name || !email || !dob || !address || !password) {
+        return showError("Please fill in all fields.");
+      }
+      if (password !== confirm) {
+        return showError("Passwords do not match.");
+      }
+      if (password.length < 6) {
+        return showError("Password must be at least 6 characters.");
+      }
+      if (!terms) {
+        return showError("You must agree to the Terms of Service.");
+      }
+
+      // Age Check (18+)
+      const birthDate = new Date(dob);
+      const today = new Date();
+      let age = today.getFullYear() - birthDate.getFullYear();
+      const m = today.getMonth() - birthDate.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) { age--; }
+
+      if (age < 18) {
+        return showError("You must be at least 18 years old to register.");
+      }
+
+      btn.innerText = "Creating Account..."; 
+      btn.disabled = true;
+
+      try {
+        // Create Firebase Auth Account
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+        
+        // Generate Wallet ID
+        const walletId = "STK-" + Math.random().toString(36).substring(2, 10).toUpperCase();
+
+        // Save User to Firestore
+        await setDoc(doc(db, "users", user.uid), {
+          fullName: name,
+          email: user.email,
+          dob: dob,
+          address: address,
+          walletId: walletId,
+          activeWalletId: walletId, 
+          role: "customer",
+          status: "active",
+          createdAt: new Date().toISOString()
+        });
+
+        // Create Wallet with 80 USDT
+        await setDoc(doc(db, "wallets", walletId), {
+          ownerUid: user.uid, 
+          balances: { USDT: 80 }
+        });
+
+        // Redirect to login with success flag
+        sessionStorage.setItem("justSignedUp", "true");
+        window.location.href = "login.html";
+
+      } catch (error) {
+        showError(error.message);
+        btn.innerText = "Sign Up"; 
+        btn.disabled = false;
+      }
+    }
+
+    function showError(msg) {
+      const errorDiv = document.getElementById("error");
+      errorDiv.innerText = msg; 
+      errorDiv.style.display = "block";
+    }
+  </script>
+</body>
+</html>

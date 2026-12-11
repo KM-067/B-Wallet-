@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Swap</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { 
+            --bg-main: #0b0e11; --bg-card: #181a20; --text-main: #ffffff; --text-muted: #848e9c; 
+            --gold: #FCD535; --red: #f6465d; --green: #0ecb81; --border: #2b3139;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg-main); color: var(--text-main); display: flex; flex-direction: column; min-height: 100vh; overflow-x: hidden; }
+        
+        .mobile-container { width: 100%; max-width: 500px; margin: 0 auto; display: flex; flex-direction: column; flex: 1; padding-bottom: 70px; }
+
+        /* Header */
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 20px; }
+        .back-btn { background: var(--bg-card); width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; font-size: 18px; border: 1px solid var(--border); color: white; text-decoration: none;}
+        .header-title { font-size: 18px; font-weight: 600; color: var(--gold); }
+
+        /* Swap Container */
+        .swap-container { padding: 0 20px; flex: 1; display: flex; flex-direction: column; }
+        
+        .input-card { background: var(--bg-card); border-radius: 16px; padding: 20px; position: relative; border: 1px solid var(--border); }
+        .input-card .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .amount-display { font-size: 32px; font-weight: 500; color: var(--text-main); }
+        
+        .token-select-btn { background: var(--border); border: none; color: white; padding: 8px 16px; border-radius: 20px; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s;}
+        .token-select-btn.empty { background: var(--gold); color: black; }
+        .token-icon { width: 24px; height: 24px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 12px; font-weight: bold; color: white; background: var(--bg-main); }
+        
+        .usd-value { color: var(--text-muted); font-size: 14px; }
+        .balance-value { color: var(--text-muted); font-size: 14px; display: flex; align-items: center; gap: 5px; }
+
+        .swap-arrow { display: flex; justify-content: center; margin: -12px 0; z-index: 2; }
+        .swap-arrow-btn { background: var(--bg-main); border: 4px solid var(--bg-main); width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 16px; color: var(--gold); }
+
+        /* Numpad */
+        .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; padding: 20px 30px; margin-top: auto; }
+        .num-btn { background: transparent; border: none; color: var(--text-main); font-size: 28px; font-weight: 500; cursor: pointer; padding: 15px; border-radius: 50%; transition: background 0.1s; }
+        .num-btn:active { background: rgba(255,255,255,0.1); }
+        .num-btn.action { font-size: 20px; color: var(--gold); }
+
+        /* Slide to Swap */
+        .slider-container { padding: 0 20px 20px 20px; }
+        .slider-track { background: var(--bg-card); border-radius: 30px; height: 64px; position: relative; display: flex; align-items: center; padding: 4px; overflow: hidden; border: 1px solid var(--border);}
+        .slider-text { position: absolute; width: 100%; text-align: center; color: var(--text-muted); font-size: 16px; font-weight: 500; pointer-events: none; }
+        .slider-thumb { width: 56px; height: 56px; background: var(--gold); border-radius: 50%; display: flex; justify-content: center; align-items: center; position: relative; z-index: 2; cursor: grab; transition: transform 0.1s; }
+        .slider-thumb i { color: black; font-size: 20px; font-weight: bold;}
+        .slider-thumb.disabled { cursor: not-allowed; opacity: 0.5; background: var(--border); }
+        
+        /* Token Modal */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; justify-content: center; align-items: flex-end; }
+        .modal-content { background: var(--bg-card); padding: 20px; border-radius: 20px 20px 0 0; width: 100%; max-width: 500px; height: 70vh; display: flex; flex-direction: column; border-top: 1px solid var(--border);}
+        .modal-header { display: flex; justify-content: space-between; margin-bottom: 20px; color: var(--gold);}
+        .modal-header h3 { font-size: 18px; }
+        .modal-header i { cursor: pointer; font-size: 20px; color: var(--text-muted); }
+        .token-list { overflow-y: auto; flex: 1; }
+        .token-item { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+        .token-item:active { background: rgba(255,255,255,0.05); }
+        .token-item-left { display: flex; align-items: center; gap: 12px; }
+        .token-item-left h4 { font-size: 16px; }
+        .token-item-left p { font-size: 12px; color: var(--text-muted); }
+        .token-item-right { text-align: right; font-size: 14px; }
+
+        /* Success Overlay */
+        .success-overlay { position: fixed; inset: 0; background: rgba(11, 14, 17, 0.95); z-index: 10000; display: none; justify-content: center; align-items: center; flex-direction: column; padding: 20px; }
+        .success-overlay.show { display: flex; }
+        .check-circle { width: 100px; height: 100px; border-radius: 50%; background: rgba(14, 203, 129, 0.1); border: 2px solid var(--green); display: flex; justify-content: center; align-items: center; margin-bottom: 25px; }
+        .check-svg { width: 50px; height: 50px; }
+        .check-svg path { stroke: var(--green); stroke-width: 4; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 60; stroke-dashoffset: 60; animation: drawCheck 0.6s 0.3s ease forwards; }
+        @keyframes drawCheck { to { stroke-dashoffset: 0; } }
+        
+        .success-title { font-size: 24px; font-weight: bold; margin-bottom: 10px; color: white; }
+        .success-desc { font-size: 15px; color: var(--text-muted); margin-bottom: 30px; text-align: center; line-height: 1.5; }
+        .success-desc strong { color: var(--gold); }
+        
+        .btn-primary { width: 100%; max-width: 200px; padding: 15px; background: var(--gold); color: black; border: none; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; }
+        
+        /* Bottom Nav */
+        .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 500px; background: rgba(24, 26, 32, 0.98); backdrop-filter: blur(20px); border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); z-index: 999;}
+        .nav-item { color: var(--text-muted); text-decoration: none; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; width: 33%; transition: color 0.3s;}
+        .nav-item i { font-size: 20px; }
+        .nav-item span { font-size: 11px; font-weight: 500; }
+        .nav-item.active { color: var(--gold); }
+    </style>
+</head>
+<body>
+
+<div class="mobile-container">
+    <div class="header">
+        <a href="index.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a>
+        <div class="header-title">Swap</div>
+        <div style="width: 40px;"></div> <!-- Spacer for centering -->
+    </div>
+
+    <div class="swap-container">
+        <div class="input-card" style="margin-bottom: 10px;">
+            <div class="top-row">
+                <div class="amount-display" id="from-amount">0</div>
+                <button class="token-select-btn empty" id="from-token-btn" onclick="openTokenModal('from')">Select <i class="fa-solid fa-chevron-down" style="font-size: 10px;"></i></button>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+                <div class="usd-value" id="from-usd">$0.00</div>
+                <div class="balance-value">Balance: <span id="from-balance">0</span></div>
+            </div>
+        </div>
+
+        <div class="swap-arrow"><div class="swap-arrow-btn"><i class="fa-solid fa-arrow-down"></i></div></div>
+
+        <div class="input-card">
+            <div class="top-row">
+                <div class="amount-display" id="to-amount">0</div>
+                <button class="token-select-btn" id="to-token-btn" onclick="openTokenModal('to')">Select <i class="fa-solid fa-chevron-down" style="font-size: 10px;"></i></button>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+                <div class="usd-value" id="to-usd">$0.00</div>
+                <div class="balance-value">Balance: <span id="to-balance">0</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Numpad -->
+    <div class="numpad">
+        <button class="num-btn" onclick="pressNum('1')">1</button><button class="num-btn" onclick="pressNum('2')">2</button><button class="num-btn" onclick="pressNum('3')">3</button>
+        <button class="num-btn" onclick="pressNum('4')">4</button><button class="num-btn" onclick="pressNum('5')">5</button><button class="num-btn" onclick="pressNum('6')">6</button>
+        <button class="num-btn" onclick="pressNum('7')">7</button><button class="num-btn" onclick="pressNum('8')">8</button><button class="num-btn" onclick="pressNum('9')">9</button>
+        <button class="num-btn action" onclick="pressNum('.')">.</button><button class="num-btn" onclick="pressNum('0')">0</button>
+        <button class="num-btn action" onclick="backspace()"><i class="fa-solid fa-delete-left"></i></button>
+    </div>
+
+    <!-- Slide to Swap -->
+    <div class="slider-container">
+        <div class="slider-track" id="slider-track">
+            <div class="slider-text" id="slider-text">Slide to Swap</div>
+            <div class="slider-thumb disabled" id="slider-thumb"><i class="fa-solid fa-chevron-right"></i></div>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Nav -->
+<div class="bottom-nav">
+    <a href="index.html" class="nav-item"><i class="fa-solid fa-house"></i><span>Home</span></a>
+    <a href="markets.html" class="nav-item"><i class="fa-solid fa-arrow-trend-up"></i><span>Markets</span></a>
+    <a href="swap.html" class="nav-item active"><i class="fa-solid fa-rotate"></i><span>Swap</span></a>
+</div>
+
+<!-- Token Selection Modal -->
+<div class="modal" id="token-modal">
+    <div class="modal-content">
+        <div class="modal-header"><h3 id="modal-title">Select Token</h3><i class="fa-solid fa-xmark" onclick="closeTokenModal()"></i></div>
+        <div class="token-list" id="token-list-container"></div>
+    </div>
+</div>
+
+<!-- Success Modal -->
+<div class="success-overlay" id="success-modal">
+    <div class="check-circle"><svg class="check-svg" viewBox="0 0 52 52"><path d="M14 27 L22 35 L38 18" /></svg></div>
+    <div class="success-title">Swap Successful!</div>
+    <div class="success-desc" id="success-message">Your transaction was completed successfully.</div>
+    <button class="btn-primary" onclick="closeSuccessModal()">Done</button>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { getFirestore, doc, getDoc, updateDoc, collection, getDocs, increment } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDFY5V4Ng4Q3TYhWsOmw6vEKAWGvAaNHkQ", authDomain: "strak-6389d.firebaseapp.com",
+      projectId: "strak-6389d", storageBucket: "strak-6389d.firebasestorage.app",
+      messagingSenderId: "295093918175", appId: "1:295093918175:web:1c84a7b03e8d83168bcc6a"
+    };
+    
+    const app = initializeApp(firebaseConfig); 
+    const auth = getAuth(app); 
+    const db = getFirestore(app);
+
+    let currentUserId = null; 
+    let currentWalletId = null; 
+    let walletBalances = {};
+    let coinPrices = { 'BTC': 80000, 'ETH': 2300, 'USDT': 1.00, 'SOL': 145.20, 'XRP': 0.52, 'BNB': 580.10, 'ADA': 0.45, 'DOGE': 0.12 }; 
+    let fromCoin = null; 
+    let toCoin = null; 
+    let inputString = "0"; 
+    const FEE_PERCENTAGE = 0.01; // 1% Fee
+
+    const fromAmountEl = document.getElementById('from-amount'); const toAmountEl = document.getElementById('to-amount');
+    const fromUsdEl = document.getElementById('from-usd'); const toUsdEl = document.getElementById('to-usd');
+    const fromBalanceEl = document.getElementById('from-balance'); const toBalanceEl = document.getElementById('to-balance');
+    const fromTokenBtn = document.getElementById('from-token-btn'); const toTokenBtn = document.getElementById('to-token-btn');
+    const sliderThumb = document.getElementById('slider-thumb'); const sliderTrack = document.getElementById('slider-track'); const sliderText = document.getElementById('slider-text');
+
+    window.showSuccessModal = function(message) { document.getElementById('success-message').innerHTML = message; document.getElementById('success-modal').classList.add('show'); }
+    window.closeSuccessModal = function() { document.getElementById('success-modal').classList.remove('show'); window.location.href = 'index.html'; }
+
+    const getCoinIcon = (symbol) => {
+        return `https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/${symbol.toLowerCase()}.png`;
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            currentUserId = user.uid;
+            const userDoc = await getDoc(doc(db, "users", currentUserId));
+            if (userDoc.exists()) {
+                if (userDoc.data().status === 'frozen' || userDoc.data().status === 'blocked') {
+                    alert("Your account is restricted. You cannot access the swap page.");
+                    window.location.href = 'index.html';
+                    return;
+                }
+                
+                currentWalletId = userDoc.data().activeWalletId;
+                await loadWalletData(); await loadCoinPrices();
+                
+                // Auto-select first available coin
+                for(let c in walletBalances) {
+                    if(walletBalances[c] > 0) { selectToken('from', c); break; }
+                }
+            }
+        } else { window.location.href = 'login.html'; }
+    });
+
+    async function loadWalletData() { 
+        const walletDoc = await getDoc(doc(db, "wallets", currentWalletId)); 
+        if (walletDoc.exists()) { walletBalances = walletDoc.data().balances || {}; updateUI(); } 
+    }
+    
+    async function loadCoinPrices() { 
+        try {
+            const coinsSnapshot = await getDocs(collection(db, "coins")); 
+            coinsSnapshot.forEach(d => { coinPrices[d.id] = d.data().price; }); 
+            updateUI(); 
+        } catch(e) { console.log("Using fallback prices"); }
+    }
+
+    window.pressNum = function(num) {
+        if (inputString === "0" && num !== ".") { inputString = num; }
+        else { 
+            if (num === "." && inputString.includes(".")) return; 
+            if (inputString.includes(".") && inputString.split(".")[1].length >= 6) return; 
+            inputString += num; 
+        }
+        updateUI();
+    }
+
+    window.backspace = function() { 
+        if (inputString.length > 1) { inputString = inputString.slice(0, -1); } 
+        else { inputString = "0"; } 
+        updateUI(); 
+    }
+
+    function updateUI() {
+        const amount = parseFloat(inputString) || 0;
+        fromAmountEl.innerText = inputString;
+        
+        if (fromCoin) {
+            const iconUrl = getCoinIcon(fromCoin);
+            fromTokenBtn.classList.remove('empty');
+            fromTokenBtn.innerHTML = `<img src="${iconUrl}" class="token-icon" onerror="this.style.display='none'"> ${fromCoin} <i class="fa-solid fa-chevron-down" style="font-size: 10px;"></i>`;
+            fromUsdEl.innerText = `$${(amount * (coinPrices[fromCoin] || 0)).toFixed(2)}`;
+            fromBalanceEl.innerText = `${walletBalances[fromCoin] || 0} ${fromCoin}`;
+        }
+
+        let receiveAmount = 0;
+        if (fromCoin && toCoin && amount > 0) {
+            const usdValue = amount * (coinPrices[fromCoin] || 0);
+            const fee = usdValue * FEE_PERCENTAGE;
+            const finalUsdValue = usdValue - fee;
+            receiveAmount = finalUsdValue / (coinPrices[toCoin] || 1);
+        }
+
+        toAmountEl.innerText = receiveAmount > 0 ? receiveAmount.toFixed(6) : "0";
+        
+        if (toCoin) {
+            const iconUrl = getCoinIcon(toCoin);
+            toTokenBtn.classList.remove('empty');
+            toTokenBtn.innerHTML = `<img src="${iconUrl}" class="token-icon" onerror="this.style.display='none'"> ${toCoin} <i class="fa-solid fa-chevron-down" style="font-size: 10px;"></i>`;
+            toUsdEl.innerText = `$${(receiveAmount * (coinPrices[toCoin] || 0)).toFixed(2)}`;
+            toBalanceEl.innerText = `${walletBalances[toCoin] || 0} ${toCoin}`;
+        }
+
+        const hasEnoughBalance = amount > 0 && amount <= (walletBalances[fromCoin] || 0);
+        if (fromCoin && toCoin && fromCoin !== toCoin && hasEnoughBalance) { 
+            sliderThumb.classList.remove('disabled'); 
+        } else { 
+            sliderThumb.classList.add('disabled'); 
+            resetSlider(); 
+        }
+    }
+
+    let modalType = 'from';
+    window.openTokenModal = function(type) {
+        modalType = type;
+        document.getElementById('modal-title').innerText = type === 'from' ? 'Select Coin to Sell' : 'Select Coin to Buy';
+        const list = document.getElementById('token-list-container'); list.innerHTML = '';
+        
+        const allCoins = ['BTC', 'ETH', 'SOL', 'USDT', 'XRP', 'BNB', 'ADA', 'DOGE'];
+        
+        allCoins.forEach(coin => {
+            const balance = walletBalances[coin] || 0;
+            // If selecting 'from', only show coins with balance > 0
+            if (type === 'from' && balance <= 0) return; 
+            
+            const iconUrl = getCoinIcon(coin);
+            list.innerHTML += `
+                <div class="token-item" onclick="selectToken('${type}', '${coin}')">
+                    <div class="token-item-left">
+                        <img src="${iconUrl}" style="width: 32px; height: 32px; border-radius: 50%; background: var(--bg-main); padding: 4px;" onerror="this.style.display='none'">
+                        <div><h4>${coin}</h4><p>$${(coinPrices[coin] || 0).toFixed(2)}</p></div>
+                    </div>
+                    <div class="token-item-right">${balance} ${coin}</div>
+                </div>`;
+        });
+        
+        if (list.innerHTML === '') list.innerHTML = '<p style="text-align:center; color:var(--text-muted); margin-top:20px;">No coins available.</p>';
+        document.getElementById('token-modal').style.display = 'flex';
+    }
+
+    window.closeTokenModal = function() { document.getElementById('token-modal').style.display = 'none'; }
+
+    window.selectToken = function(type, coin) {
+        if (type === 'from') fromCoin = coin; 
+        else toCoin = coin;
+        
+        if (fromCoin === toCoin) { 
+            if (type === 'from') toCoin = null; 
+            else fromCoin = null; 
+        }
+        inputString = "0"; closeTokenModal(); resetSlider(); updateUI();
+    }
+
+    // Slider Logic
+    let isDragging = false; let startX = 0; let maxDrag = 0;
+    sliderThumb.addEventListener('mousedown', startDrag); 
+    sliderThumb.addEventListener('touchstart', startDrag, {passive: false});
+    window.addEventListener('mousemove', onDrag); 
+    window.addEventListener('touchmove', onDrag, {passive: false});
+    window.addEventListener('mouseup', endDrag); 
+    window.addEventListener('touchend', endDrag);
+
+    function startDrag(e) { 
+        if (sliderThumb.classList.contains('disabled')) return; 
+        isDragging = true; 
+        startX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX; 
+        maxDrag = sliderTrack.clientWidth - sliderThumb.clientWidth - 8; 
+        sliderThumb.style.transition = 'none'; 
+    }
+    
+    function onDrag(e) {
+        if (!isDragging) return; 
+        if (e.cancelable) e.preventDefault();
+        const currentX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+        let diff = currentX - startX;
+        if (diff < 0) diff = 0; 
+        if (diff > maxDrag) diff = maxDrag;
+        sliderThumb.style.transform = `translateX(${diff}px)`; 
+        sliderText.style.opacity = 1 - (diff / maxDrag);
+        
+        if (diff >= maxDrag * 0.9) { 
+            isDragging = false; 
+            sliderThumb.style.transition = 'transform 0.2s'; 
+            sliderThumb.style.transform = `translateX(${maxDrag}px)`; 
+            executeSwap(); 
+        }
+    }
+
+    function endDrag() { 
+        if (!isDragging) return; 
+        isDragging = false; 
+        sliderThumb.style.transition = 'transform 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55)'; 
+        resetSlider(); 
+    }
+    
+    function resetSlider() { 
+        sliderThumb.style.transform = `translateX(0px)`; 
+        sliderText.style.opacity = 1; 
+    }
+
+    async function executeSwap() {
+        const amount = parseFloat(inputString); 
+        const receiveAmount = parseFloat(toAmountEl.innerText);
+        if (!fromCoin || !toCoin || amount <= 0 || receiveAmount <= 0) return;
+        
+        sliderText.innerText = "Processing..."; 
+        sliderThumb.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+
+        try {
+            // Re-verify user status right before committing
+            const userDoc = await getDoc(doc(db, "users", currentUserId));
+            if (userDoc.exists()) {
+                const status = userDoc.data().status || 'active';
+                if (status === 'frozen' || status === 'blocked') {
+                    throw new Error("Your account is restricted. Action denied.");
+                }
+            }
+
+            const walletRef = doc(db, "wallets", currentWalletId);
+            await updateDoc(walletRef, { 
+                [`balances.${fromCoin}`]: increment(-amount), 
+                [`balances.${toCoin}`]: increment(receiveAmount) 
+            });
+            
+            showSuccessModal(`You swapped <strong>${amount} ${fromCoin}</strong><br>for <strong>${receiveAmount.toFixed(6)} ${toCoin}</strong>.`);
+        } catch (e) {
+            alert("Swap Failed: " + e.message); 
+            sliderThumb.innerHTML = '<i class="fa-solid fa-chevron-right"></i>'; 
+            sliderText.innerText = "Slide to Swap"; 
+            resetSlider();
+        }
+    }
+</script>
+</body>
+</html>

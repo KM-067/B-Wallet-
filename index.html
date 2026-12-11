@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Welcome - Strak</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { 
+            --bg-main: #0b0e11; --bg-card: #181a20; --text-main: #ffffff; --text-muted: #848e9c; 
+            --gold: #FCD535; --gold-hover: #e0be2a; --border: #2b3139;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { 
+            background-color: var(--bg-main); 
+            background: radial-gradient(circle at 50% 0%, #1e2029 0%, var(--bg-main) 70%);
+            color: var(--text-main); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            padding: 20px;
+        }
+        
+        .landing-container { 
+            width: 100%; 
+            max-width: 400px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            text-align: center;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Logo Section */
+        .logo-wrapper {
+            width: 100px;
+            height: 100px;
+            border-radius: 24px;
+            background: #1e2026;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 30px;
+            box-shadow: 0 0 40px rgba(252, 213, 53, 0.15);
+            border: 1px solid rgba(252, 213, 53, 0.2);
+        }
+        
+        .logo-wrapper img {
+            width: 60px;
+            height: 60px;
+            object-fit: contain;
+        }
+
+        /* Text Section */
+        h1 { font-size: 28px; font-weight: 700; margin-bottom: 10px; letter-spacing: -0.5px; }
+        p { font-size: 15px; color: var(--text-muted); margin-bottom: 40px; line-height: 1.5; }
+
+        /* Buttons Section */
+        .btn-group {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            text-decoration: none;
+            text-align: center;
+            transition: 0.2s;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: var(--gold);
+            color: black;
+            border: none;
+        }
+        
+        .btn-primary:active { transform: scale(0.98); background: var(--gold-hover); }
+
+        .btn-secondary {
+            background: transparent;
+            color: white;
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:active { transform: scale(0.98); background: rgba(255,255,255,0.05); }
+        
+        /* Footer */
+        .footer { margin-top: 50px; font-size: 12px; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+
+    <div class="landing-container">
+        <!-- Logo -->
+        <div class="logo-wrapper">
+            <img src="https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/bnb.png" alt="Binance Logo">
+        </div>
+
+        <!-- Text -->
+        <h1>Welcome to Strak</h1>
+        <p></p>
+
+        <!-- Buttons -->
+        <div class="btn-group">
+            <a href="login.html" class="btn btn-primary">Login</a>
+            <a href="signup.html" class="btn btn-secondary">Create an Account</a>
+        </div>
+
+        <div class="footer">
+            &copy;BNB.
+        </div>
+    </div>
+
+</body>
+</html>
