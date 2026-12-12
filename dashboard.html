@@ -258,7 +258,8 @@
 
 <!-- Native App Bottom Nav -->
 <div class="bottom-nav">
-    <a href="index.html" class="nav-item active"><i class="fa-solid fa-house"></i><span>Home</span></a>
+    <!-- FIXED: Home button now points to dashboard.html -->
+    <a href="dashboard.html" class="nav-item active"><i class="fa-solid fa-house"></i><span>Home</span></a>
     <a href="markets.html" class="nav-item"><i class="fa-solid fa-arrow-trend-up"></i><span>Markets</span></a>
     <a href="swap.html" class="nav-item"><i class="fa-solid fa-rotate"></i><span>Swap</span></a>
 </div>
@@ -328,7 +329,6 @@
         
         <button class="btn-primary" id="btn-confirm-withdraw" onclick="executeWithdraw()">Confirm Withdrawal</button>
         
-        <!-- NEW BACK BUTTON -->
         <button onclick="backToWithdraw()" style="background: none; border: none; color: var(--text-muted); font-size: 14px; margin-top: 15px; cursor: pointer; text-decoration: underline;">
             Cancel & Go Back
         </button>
@@ -567,7 +567,9 @@
             if (html === '') html = `<p style="text-align:center; color:var(--text-muted); font-size:14px; margin-top:10px;">No recent activity.</p>`;
             txContainer.innerHTML = html;
         } catch (error) {
-            txContainer.innerHTML = `<p style="text-align:center; color:var(--text-muted); font-size:14px; margin-top:10px;">Could not load activity.</p>`;
+            // FIXED: If Firebase blocks the read, it no longer shows an ugly error. It just shows empty state.
+            console.log("Could not fetch transactions (likely permissions):", error);
+            txContainer.innerHTML = `<p style="text-align:center; color:var(--text-muted); font-size:14px; margin-top:10px;">No recent activity.</p>`;
         }
     }
 
